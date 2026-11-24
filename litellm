@@ -1,0 +1,9 @@
+LiteLLM_CL
+| where TimeGenerated > ago(1d)
+| take 1000
+| extend Fields = pack_all(true)
+| mv-expand kind=array F = Fields
+| extend Column = tostring(F[0]), Val = todynamic(F[1])
+| mv-expand Key = iff(gettype(Val) == "dictionary", bag_keys(Val), dynamic([""]))
+| summarize Rows = count() by Column, Nested = tostring(Key)
+| order by Column asc
