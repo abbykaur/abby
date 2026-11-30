@@ -1,14 +1,11 @@
-1. Add this as the very first line:
+1. In the Baseline block at the top, change the KnownIPs line to:
 
 kql
-let Excluded = dynamic(["127.0.0.0/8", "170.85.0.0/16"]);
+KnownIPs = make_set_if(ClientIP, isnotempty(ClientIP) and not(ipv4_is_private(ClientIP)) and not(ipv4_is_in_any_range(ClientIP, Excluded)), 500),
 
-2. Change the public IP check in both places, the Baseline block and the PublicIPs line, to:
-
-kql
-isnotempty(ClientIP) and not(ipv4_is_private(ClientIP)) and not(ipv4_is_in_any_range(ClientIP, Excluded))
-
-3. Change your last where line so it no longer needs a new user agent:
+2. In the summarize part of your main query, change the PublicIPs line to:
 
 kql
-| where array_length(NewIPs) > 0
+PublicIPs = make_set_if(ClientIP, isnotempty(ClientIP) and not(ipv4_is_private(ClientIP)) and not(ipv4_is_in_any_range(ClientIP, Excluded)), 50),
+
+If you still have the separate | where isnotempty(ClientIP) and
