@@ -1,18 +1,11 @@
-**1. Paste this at the very top:**
-```kql
-let Baseline = LiteLLM_CL
-| where TimeGenerated between (ago(50d) .. ago(20d))
-| extend md = parse_json(tostring(metadata))
-| extend KeyHash = tostring(md.user_api_key_hash), ClientIP = coalesce(tostring(md.requester_custom_headers["x-forwarded-for"]), tostring(md.requester_ip_address))
-| distinct KeyHash, ClientIP | extend Known = true;
-```
+2. Delete the | join kind=leftouter Baseline on KeyHash, ClientIP line, and change your PublicIPHits line to:
 
-**2. Add this line right before your `summarize`:**
-```kql
-| join kind=leftouter Baseline on KeyHash, ClientIP
-```
+kql
+PublicIPs = make_set_if(ClientIP, isnotempty(ClientIP) and not(ipv4_is_private(ClientIP)), 50),
 
-**3. Change your PublicIPHits line to:**
-```kql
-PublicIPHits = countif(isnotempty(ClientIP) and not(ipv4_is_private(ClientIP)) and isempty(Known)),
-```
+3. Right after | where RateLimited >= 50, add:
+
+kql
+| lookup kind=leftouter Baseline on KeyHash
+| extend NewIPs = set_difference(PublicIPs, iff(isnull(KnownIPs), dynamic([]), KnownIPs))
+| extend PublicIPHits = array_length(NewIPs)
