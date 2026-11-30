@@ -1,11 +1,16 @@
-2. Delete the | join kind=leftouter Baseline on KeyHash, ClientIP line, and change your PublicIPHits line to:
+**1. Replace your Baseline block** so it also remembers each key's user agents:
+```kql
+let Baseline = LiteLLM_CL
+| where TimeGenerated between (ago(34d) .. ago(20d))
+| extend md = parse_json(tostring(metadata))
+| extend KeyHash = tostring(md.user_api_key_hash), UserAgent = tostring(md.user_agent), ClientIP = coalesce(tostring(md.requester_custom_headers["x-forwarded-for"]), tostring(md.requester_ip_address))
+| summarize KnownIPs = make_set_if(ClientIP, isnotempty(ClientIP) and not(ipv4_is_private(ClientIP)), 500), KnownUAs = make_set(UserAgent, 50) by KeyHash;
+```
 
-kql
-PublicIPs = make_set_if(ClientIP, isnotempty(ClientIP) and not(ipv4_is_private(ClientIP)), 50),
+**2. Delete** the `| where RateLimited >= ...` line, since this detection isn't about rate limits.
 
-3. Right after | where RateLimited >= 50, add:
-
-kql
-| lookup kind=leftouter Baseline on KeyHash
-| extend NewIPs = set_difference(PublicIPs, iff(isnull(KnownIPs), dynamic([]), KnownIPs))
-| extend PublicIPHits = array_length(NewIPs)
+**3. After the `lookup` and `NewIPs` lines, replace everything below with:**
+```kql
+| extend NewUAs = set_difference(UserAgents, iff(isnull(KnownUAs), dynamic([]), KnownUAs))
+| where array_length(NewIPs) > 0 and array_length(NewUAs) > 0
+```
