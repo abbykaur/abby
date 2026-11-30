@@ -1,0 +1,37 @@
+This one catches a single key causing a burst of rate-limited requests, and adds the context CSIRT needs so they can pick an action:
+
+```kql
+LiteLLM_CL
+| where TimeGenerated > ago(1h)
+| extend md = parse_json(tostring(metadata))
+| extend KeyAlias = tostring(md.user_api_key_alias),
+KeyHash = tostring(md.user_api_key_hash),
+Owner = tostring(md.user_api_key_user_email),
+ClientIP = coalesce(tostring(md.requester_custom_headers["x-forwarded-for"]),
+tostring(md.requester_ip_address)),
+UserAgent = tostring(md.user_agent),
+PromptHash = hash_sha256(tostring(messages))
+| summarize Requests = count(),
+RateLimited = countif(tostring(error_code) == "429"),
+DistinctPrompts = dcount(PromptHash),
+PublicIPHits = countif(isnotempty(ClientIP) and not(ipv4_is_private(ClientIP))),
+IPs = make_set(ClientIP, 10),
+UserAgents = make_set(UserAgent, 5),
+Models = make_set(model, 5),
+Spend = sum(todouble(response_cost)),
+Owner = take_any(Owner)
+by KeyAlias, KeyHash, bin(TimeGenerated, 15m)
+| where RateLimited >= 50
+| extend Pattern = case(
+PublicIPHits > 0, "Outside IP: possible stolen key",
+DistinctPrompts <= 3, "Same prompt repeated: likely retry loop",
+"Varied prompts: possible misuse or scraping")
+```
+
+It groups each key's traffic into 15-minute windows and fires when a key hits 50 or more rate limit errors in one window. The Pattern column sorts each alert into one of the three CSIRT actions we talked about. The rest of the columns, like owner, IPs, user agents, models, and spend, are there so they don't have to go digging.
+
+Before you turn it on, check three things:
+
+1. **The field paths.** Confirm the metadata fields are named exactly like this in your table.
+2. **The threshold.** 50 is a guess. Run it over the last couple of weeks and tune it to what's normal for you.
+3. **The prompt hash.** Since LiteLLM truncates prompts, agents that share a long system prompt could look like the same prompt over and over. Spot-check a few alerts so a retry loop isn't really just varied prompts with the same opening.
