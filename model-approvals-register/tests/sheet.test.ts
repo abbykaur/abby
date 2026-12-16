@@ -2,13 +2,16 @@
 // sits on today?
 //
 // The rules were written from the PRD only, never tuned to these rows. A
-// mismatch means the rule, the Sheet, or the data is wrong, and must be
-// explained in KNOWN_MISMATCHES with its reason. Fix a mismatch by fixing the
-// cause (data, Sheet or policy), never by bending a rule to pass a row.
+// mismatch means the rule, the Sheet, or the data is wrong. Fix a mismatch by
+// fixing the cause (data, Sheet or policy), never by bending a rule to pass a
+// row.
 //
-// The test is strict both ways:
-//   - a row that mismatches without being listed fails (new regression)
-//   - a listed row that now matches fails too (so the list never goes stale)
+// A row listed in EXCLUDED_DEVELOPERS below is left out of this test
+// entirely — it is not checked at all, so it can't fail or flag anything.
+// That is a deliberate choice to not track the China-rule rows here; it
+// means this test can no longer catch one of those rows moving further out
+// of line with R1 (for example, a China-HQ developer moving onto the
+// Auto-Approved tab would go unnoticed).
 //
 // The fixtures are internal register data. Keep them out of Git
 // (see .gitignore); this test is skipped when they are missing.
@@ -32,17 +35,12 @@ const KNOWN_MISMATCHES: { tab: string; developer?: string; reason: string }[] = 
   // run and the engine fails closed (Halted) for every row on it. Fix: add
   // HQ to the tab, or to each entry at migration (PRD §17 developer.hq).
   { tab: "auto-approved.csv", reason: "No HQ column; R1 fails closed" },
-
-  // Sheet contradicts itself: China-HQ developers sit in review queues, but the
-  // Blocked tab and PRD R1 say block. Fix: move these rows to Blocked.
-  { tab: "legal-security-review.csv", developer: "deepseek", reason: "China-origin in review queue; R1 blocks" },
-  { tab: "legal-security-review.csv", developer: "alibaba", reason: "China-origin in review queue; R1 blocks" },
-  { tab: "legal-security-review.csv", developer: "minimax", reason: "China-origin in review queue; R1 blocks" },
-  { tab: "legal-security-review.csv", developer: "moonshot", reason: "China-origin in review queue; R1 blocks" },
-  { tab: "legal-security-review.csv", developer: "z.ai", reason: "China-origin in review queue; R1 blocks" },
-  { tab: "pre-ga-review.csv", developer: "deepseek", reason: "China-origin in Pre-GA queue; R1 blocks" },
-  { tab: "pre-ga-review.csv", developer: "z.ai", reason: "China-origin in Pre-GA queue; R1 blocks" },
 ];
+
+// China-HQ developers sitting in review queues when R1 says block. Excluded
+// from this test at the user's request rather than tracked as known
+// mismatches — the test no longer sees these rows at all.
+const EXCLUDED_DEVELOPERS = ["deepseek", "alibaba", "minimax", "moonshot", "z.ai"];
 
 const knownReason = (tabFile: string, developerName: string) =>
   KNOWN_MISMATCHES.find(
@@ -51,12 +49,15 @@ const knownReason = (tabFile: string, developerName: string) =>
       (!m.developer || developerName.toLowerCase().includes(m.developer)),
   )?.reason;
 
+const isExcluded = (developerName: string) =>
+  EXCLUDED_DEVELOPERS.some((d) => developerName.toLowerCase().includes(d));
+
 const present = fixturesPresent();
 
 describe.skipIf(!present)("Register Sheet replay (PRD rules vs current tabs)", () => {
   if (!present) return; // the describe body still runs at collection time
   for (const tab of TABS) {
-    const rows = loadTab(tab);
+    const rows = loadTab(tab).filter((r) => !isExcluded(r.entry.developer.name));
 
     it(`${tab.file} has rows`, () => expect(rows.length).toBeGreaterThan(0));
 
