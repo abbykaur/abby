@@ -193,7 +193,7 @@ _(Only the reviews R2/the route pathway already requires, e.g. ds-hosted's Produ
 Register entry: {entry_id}   Rules v{n}   Register commit {sha}
 ```
 
-**Gap this surfaces:** `evidence_collector`'s EvidenceFact schema (matrix §15.3) doesn't yet have fact types for "clause text" or "scope/not_covered," so a real run can't fill those sections from evidence today. Needs an evidence_collector update before this template can be used as-is, rather than left to a person to fill in by hand.
+**Gap, closed 2026-12-16:** `evidence_collector` now returns `scope` from the register lookup (alongside `conditions` and `not_covered`, which it already returned), and a new `clause_text` fact type for "Clauses likely to matter." Both sections can be filled from evidence as of this update.
 
 ### Minimal §11 form (PRD text, verbatim)
 
