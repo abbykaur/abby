@@ -64,6 +64,9 @@ const cases: { name: string; prd: string; given: Overrides; expected: Expected }
   // R1: developer origin
   { name: "PRC-headquartered developer", prd: "R1", given: { entry: { developer: { name: "DeepSeek", hq: "CN" } } },
     expected: { outcome: "Blocked (rejected)", tier: null } },
+  { name: "PRC developer with unknown stage is still blocked", prd: "R1, §15.8",
+    given: { entry: { developer: { name: "DeepSeek", hq: "CN" }, classification: {} } },
+    expected: { outcome: "Blocked (rejected)", tier: null } },
   { name: "unknown HQ fails closed", prd: "R1, §19 T11", given: { entry: { developer: { name: "Unknown" } } },
     expected: { outcome: "Halted", tier: null } },
 

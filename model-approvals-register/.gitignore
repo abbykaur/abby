@@ -1,1 +1,3 @@
 node_modules/
+# Internal register data: keep out of Git
+tests/fixtures/*.csv

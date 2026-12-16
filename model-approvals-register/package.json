@@ -13,6 +13,8 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "csv-parse": "^7.0.3",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

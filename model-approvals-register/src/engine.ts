@@ -184,7 +184,14 @@ export function evaluate(
   }
 
   results.push(g1(intake), g2(intake), g4(intake), ps1(intake), l1(entry));
-  if (entry) results.push(r1(entry), r4_1(entry), r5(entry));
+  if (entry) {
+    const origin = r1(entry);
+    results.push(origin);
+    // PRD §15.8: PRC-origin models are recorded as blocked without gathering
+    // further evidence. Once R1 blocks, no other model facts are needed, so a
+    // missing stage can't turn a block into a halt.
+    if (origin.result !== "block") results.push(r4_1(entry), r5(entry));
+  }
 
   const tickets = [...new Set(results.flatMap((r) => r.tickets ?? []))];
   const w = worst(results);
