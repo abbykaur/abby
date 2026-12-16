@@ -153,9 +153,19 @@ export function l1(entry: RegisterEntry | undefined): RuleOutcome {
 
 // §8: "the worst result sets the outcome."
 // §15.1: any dependency error ends in Halted, so halt is the worst result.
-// PRD open: the PRD doesn't rank "return" against "block". Return is placed first here
-// because R0.1 and R2.0 fire before the model is evaluated. Confirm this with PM.
-const SEVERITY: RuleResult[] = ["pass", "conditional", "escalate", "block", "return", "halt"];
+//
+// Decided 2026-12-16 (Abby, not sourced from the PRD, which doesn't rank these):
+// block outranks return. A request that's missing a required field AND fails on
+// something severe (e.g. a China-origin developer) should come back Blocked, not
+// Returned to requester -- returning it just sends the requester to fix a field
+// on a request that can never be approved anyway.
+//
+// One carve-out: if the missing field is model_link itself, the developer and
+// origin can't be determined at all, so that case must stay "return" no matter
+// what else would otherwise fire. R0.1 (the rule that checks model_link) isn't
+// implemented yet -- when it is, it needs to short-circuit to "return" the way
+// r0_3 short-circuits to "halt", rather than going through this ranking.
+const SEVERITY: RuleResult[] = ["pass", "conditional", "escalate", "return", "block", "halt"];
 
 function worst(results: RuleOutcome[]): RuleResult {
   return results.reduce<RuleResult>(

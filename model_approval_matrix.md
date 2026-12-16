@@ -41,11 +41,17 @@ The worst result sets the outcome:
 | Worst result | Outcome (§7) | Tier | Jira label | Who acts |
 |---|---|---|---|---|
 | halt | **Halted** | — | `approval-halted` | AISec ops |
-| return | **Returned to requester** | — | `approval-returned` | Requester |
 | block | **Blocked (rejected)** | — | `approval-blocked` | No one; the requester is notified |
+| return | **Returned to requester** | — | `approval-returned` | Requester |
 | escalate | **Awaiting AISec lead** | Tier 2 | `approval-awaiting-lead` | AISec lead |
 | conditional | **Awaiting analyst** | Tier 1 | `approval-awaiting-analyst` | AISec analyst |
 | all pass | **Auto-approved** | Tier 0 | `approval-auto` (plus `conditions-pending` while card conditions are open) | No one; owners execute the card |
+
+**Block outranks return.** Decided 2026-12-16 (Abby) — the PRD itself doesn't rank these. If a request is both missing a required field and fails on something severe (e.g. a China-origin developer), it comes back Blocked, not Returned: returning it just sends the requester to fix a field on a request that could never be approved anyway.
+
+**One carve-out.** If the missing field is `model_link` itself, the developer and origin can't be determined at all, so that case stays Return no matter what else would otherwise fire — there's nothing yet to block *on*. R0.1, the rule that checks `model_link`, isn't built yet; when it is, it needs to short-circuit straight to Return, the same way R0.3 short-circuits straight to Halt, rather than go through this ranking.
+
+**A missing fact is not a pass.** Several rules below depend on a fact the register might simply not have — developer HQ for R1, release stage for R5, and others. A missing fact must never be treated as if the check passed; it halts the request instead, so a gap in the data shows up as a gap, not a silent approval. (This is the behavior `engine.ts` already implements for R1 and R5; it was the cause of a real bug caught by replaying this register's own Sheet data against the engine.)
 
 Constraints on these outcomes:
 
