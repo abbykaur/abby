@@ -33,7 +33,7 @@ description: Fixed output templates for model approval requests, aligned to the 
 
 ## 1. AISEC request comment (§15.2)
 
-§15.2 sets the comment's fields: **outcome, next action, owner actions with due and done-when, conditions, not covered, why, record.** This is the layout for those fields:
+§15.2 sets the comment's fields: **outcome, next action, owner actions with due and done-when, conditions, not covered, why, record.** All of them are still here — none dropped. The layout below only changes what's open by default: the decision and what to do about it stay visible; the rule-by-rule evidence, the audit trail and the draft register entry go behind collapsed `{expand}` sections, since those are for someone checking the work, not for someone deciding what to do next. (Collapsed on first load in Jira; one click opens them.)
 
 ```
 {panel:title=Beta: proposed outcome — <OUTCOME>|borderStyle=solid|borderColor=#C1C7D0|bgColor=#F4F5F7}
@@ -54,16 +54,17 @@ h3. Not covered
 * <what this approval does not cover, from the entry's not_covered, e.g. other routes, other versions>
 _(or: None recorded)_
 
-h3. Why
+*Legal triggers:* <LR# — trigger — [PLT-###|url]>  _or_  No Legal trigger fired
+*PubSec:* <PS1 fired — [PUBSEC-###|url]>  _or_  Not triggered (audience is not regulated customers or government)
+
+{expand:title=Why — rule-by-rule result}
 ||Record||Rule||Result||Evidence||
 |<model_id> · <platform> · <route>|R1|pass|<fact> · [source|url]|
 |<model_id> · <platform> · <route>|R5|escalate (Tier 2 + Legal LR7)|"<verbatim quote>" · [source|url]|
 _(One row for each rule that returned something other than pass. Then add one line: "All other rules: pass" and list their IDs.)_
+{expand}
 
-*Legal triggers:* <LR# — trigger — [PLT-###|url]>  _or_  No Legal trigger fired
-*PubSec:* <PS1 fired — [PUBSEC-###|url]>  _or_  Not triggered (audience is not regulated customers or government)
-
-h3. Record
+{expand:title=Record — audit trail}
 * *Request:* <AISEC key>  ·  *Run:* <run_id> at <run_at>
 * *Rules:* model_approval_matrix (PRD-aligned)  ·  *Register snapshot:* <date or commit>
 * *Register entry:* <entry_id>  _or_  No exact match (L1). Draft entry below
@@ -71,8 +72,9 @@ h3. Record
 * *Quarantined sources (SS1):* <url>  _or_  none
 * *Tickets:* <PLT / PUBSEC / model-scan links>  _or_  none
 * *Re-check due:* <entry recheck_due>  _or_  not set
+{expand}
 
-h3. Draft register entry (only when L1 has no match; for analyst review; status candidate)
+{expand:title=Draft register entry — only when L1 has no match; for analyst review; status candidate}
 {code:yaml}
 entry_id: <proposed>
 model_id: <id>
@@ -92,6 +94,7 @@ evidence:
     source_url: <url>
     source_tier: first_party
 {code}
+{expand}
 
 ----
 _This review does not itself approve, reject, or submit the intake._
