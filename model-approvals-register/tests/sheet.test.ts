@@ -21,29 +21,35 @@ const SNAPSHOT = { readable: true, snapshot_date: "2026-12-14" };
 const RUN_DATE = "2026-12-15";
 
 /**
- * Rows known not to match, with the reason. Keys are row-id prefixes.
- * Last reviewed 2026-12-15.
+ * Rows known not to match, with the reason. Matched by tab plus (where given)
+ * a case-insensitive substring of the developer name — never by row number,
+ * since a re-exported Sheet renumbers rows and a number-based match would
+ * silently stop covering the row it was meant for.
+ * Last reviewed 2026-12-16.
  */
-const KNOWN_MISMATCHES: Record<string, string> = {
+const KNOWN_MISMATCHES: { tab: string; developer?: string; reason: string }[] = [
   // Data gap: the Auto-Approved tab has no developer HQ column, so R1 cannot
-  // run and the engine fails closed (Halted). Fix: add HQ to the tab, or to
-  // each entry at migration (PRD §17 developer.hq).
-  "auto-approved #": "No HQ column; R1 fails closed",
+  // run and the engine fails closed (Halted) for every row on it. Fix: add
+  // HQ to the tab, or to each entry at migration (PRD §17 developer.hq).
+  { tab: "auto-approved.csv", reason: "No HQ column; R1 fails closed" },
 
   // Sheet contradicts itself: China-HQ developers sit in review queues, but the
   // Blocked tab and PRD R1 say block. Fix: move these rows to Blocked.
-  "legal-security-review #51 ": "China-origin in review queue; R1 blocks",
-  "legal-security-review #50 ": "China-origin in review queue; R1 blocks",
-  "legal-security-review #59 ": "China-origin in review queue; R1 blocks",
-  "legal-security-review #52 ": "China-origin in review queue; R1 blocks",
-  "legal-security-review #53 ": "China-origin in review queue; R1 blocks",
-  "legal-security-review #64 ": "China-origin in review queue; R1 blocks",
-  "pre-ga-review #10 ": "China-origin in Pre-GA queue; R1 blocks",
-  "pre-ga-review #14 ": "China-origin in Pre-GA queue; R1 blocks",
-};
+  { tab: "legal-security-review.csv", developer: "deepseek", reason: "China-origin in review queue; R1 blocks" },
+  { tab: "legal-security-review.csv", developer: "alibaba", reason: "China-origin in review queue; R1 blocks" },
+  { tab: "legal-security-review.csv", developer: "minimax", reason: "China-origin in review queue; R1 blocks" },
+  { tab: "legal-security-review.csv", developer: "moonshot", reason: "China-origin in review queue; R1 blocks" },
+  { tab: "legal-security-review.csv", developer: "z.ai", reason: "China-origin in review queue; R1 blocks" },
+  { tab: "pre-ga-review.csv", developer: "deepseek", reason: "China-origin in Pre-GA queue; R1 blocks" },
+  { tab: "pre-ga-review.csv", developer: "z.ai", reason: "China-origin in Pre-GA queue; R1 blocks" },
+];
 
-const knownReason = (id: string) =>
-  Object.entries(KNOWN_MISMATCHES).find(([prefix]) => id.startsWith(prefix))?.[1];
+const knownReason = (tabFile: string, developerName: string) =>
+  KNOWN_MISMATCHES.find(
+    (m) =>
+      m.tab === tabFile &&
+      (!m.developer || developerName.toLowerCase().includes(m.developer)),
+  )?.reason;
 
 const present = fixturesPresent();
 
@@ -54,10 +60,10 @@ describe.skipIf(!present)("Register Sheet replay (PRD rules vs current tabs)", (
 
     it(`${tab.file} has rows`, () => expect(rows.length).toBeGreaterThan(0));
 
-    it.each(rows)("$id", ({ id, entry }) => {
+    it.each(rows)("$id", ({ entry }) => {
       const d = evaluate(BASELINE_INTAKE, entry, SNAPSHOT, RUN_DATE);
       const matches = tab.expected.includes(d.outcome);
-      const reason = knownReason(id);
+      const reason = knownReason(tab.file, entry.developer.name);
       const fired = d.ruleResults.filter((r) => r.result !== "pass").map((r) => `${r.id}:${r.result}`).join(", ");
 
       if (reason) {
