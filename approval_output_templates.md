@@ -145,12 +145,57 @@ _No verdict was issued. This review does not itself approve, reject, or submit t
 
 ---
 
-## 2. PLT review request (§11, exact)
+## 2. PLT review request (§11, expanded — 2026-12-16)
+
+§11's own text gives only the minimal form below (kept in "Minimal §11 form," further down, since it's still what the PRD states verbatim). Abby asked for the fuller format below instead, matching the real Ergo PLT ticket. It is **not** PRD text — it's a local decision — so it's kept separate from the "exact" PRD quotes elsewhere in this file.
+
+**Every line below is still a placeholder filled from evidence, never free-text legal opinion.** "Decision requested" holds only the open questions a triggered rule actually names (e.g. R3's licence-not-on-list question, G3's terms-resolvable question) — not legal reasoning about how to answer them. "Clauses likely to matter" holds only sourced facts about the document (a clause, quoted or closely summarized, with its source link) — not an assessment of what the clause means for Docusign. Legal does the interpreting; the agent cites.
 
 - **Summary:** `Legal review: {model_id} on {platform}, {route} ({AISEC key})`
 - **Assignee:** Product Legal queue
 - **Labels:** `model-approval`, `legal-review`
 - **Due:** {PLT service level}
+
+```
+Respond in: {AISEC key} (comment there; this ticket tracks the request)
+
+h3. Decision requested
+{n}. {the open question a triggered rule names, e.g. "Licence is not on the pre-approved
+   OSS list ({rule_id}). Acceptable for this use? Any attribution, copyleft or
+   output-ownership obligation affecting generated code?"}
+_(One numbered question per LR/G3 trigger that fired. No question the rule results don't name.)_
+
+h3. Request
+||Field||Value||
+|Model|{model_id}, {checkpoint/version}; {developer}, released {date}|
+|Licence|{licence name}, effective {date}|
+|Deployment|{route} on {platform}  _(and what that rules out, e.g. "not {other route}, so {other terms} are out of scope," only if the evidence says so)_|
+|Use|{use_case_summary}; {audience}|
+|Data|{data classification(s)}|
+|Human in the loop|{yes/no, from intake `human_in_loop`}|
+
+h3. Documents
+_(One line per source the evidence_collector returned. `first_party` only — SS2 bars a `vendor_published` or `search_snippet` source from this list.)_
+* {label} — [source|url]
+
+h3. Clauses likely to matter
+_(Sourced facts only — one per EvidenceFact the collector flagged as relevant to this trigger. Omit this section rather than add an unsourced line.)_
+* *{clause name}:* {fact, quoted or summarized} · [source|url]
+
+h3. Scope
+*Covered:* {entry's `scope` field, from the register}
+*New review required for:* {entry's `not_covered` field, from the register}
+
+h3. In parallel
+_(Only the reviews R2/the route pathway already requires, e.g. ds-hosted's Product Security threat model and AISec model scan. Not a place to add new requirements.)_
+* {review name} ({who}) — required before approval
+
+Register entry: {entry_id}   Rules v{n}   Register commit {sha}
+```
+
+**Gap this surfaces:** `evidence_collector`'s EvidenceFact schema (matrix §15.3) doesn't yet have fact types for "clause text" or "scope/not_covered," so a real run can't fill those sections from evidence today. Needs an evidence_collector update before this template can be used as-is, rather than left to a person to fill in by hand.
+
+### Minimal §11 form (PRD text, verbatim)
 
 ```
 Respond in: {AISEC key} (comment there; this ticket tracks the request)
